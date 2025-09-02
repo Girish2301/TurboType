@@ -1,0 +1,26 @@
+{% extends 'base/base.html' %}
+{% block title %}TurboType - Speed Typing Game{% endblock %}
+
+{% block content %}
+<div class="text-center">
+    <h1 class="logo">TurboType</h1>
+    
+    <div class="card">
+        <h2 class="mb-4">Welcome to the Speed Typing Challenge!</h2>
+        
+        <div class="d-grid gap-3 col-md-6 mx-auto">
+            <a href="{% url 'practice' %}" class="btn btn-primary btn-lg">
+                Practice
+            </a>
+            
+            <a href="{% url 'create_room' %}" class="btn btn-primary btn-lg">
+                Create Room
+            </a>
+            
+            <a href="{% url 'join_room' %}" class="btn btn-primary btn-lg">
+                Join Room
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

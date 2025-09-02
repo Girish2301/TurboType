@@ -1,0 +1,191 @@
+{% extends 'base/base.html' %}
+{% load static %}
+
+{% block title %}Practice - TurboType{% endblock %}
+
+{% block content %}
+<div>
+    <h1 class="logo">TurboType</h1>
+    
+    <div class="card">
+        <h2 class="text-center mb-4">Practice Mode</h2>
+        
+        <div class="typing-stats">
+            <div class="typing-stat">
+                <h4>Time</h4>
+                <p id="time">01:00</p>
+            </div>
+            
+            <div class="typing-stat">
+                <h4>WPM</h4>
+                <p id="wpm">0</p>
+            </div>
+            
+            <div class="typing-stat">
+                <h4>Accuracy</h4>
+                <p id="accuracy">100%</p>
+            </div>
+        </div>
+        
+        <div class="typing-container">
+            <div id="text-display" class="text-display">
+                {# Server-side generated text with spans for each character #}
+                {% for char in characters %}
+                    <span id="char-{{ char.index }}" data-index="{{ char.index }}" class="char">{{ char.char }}</span>
+                {% endfor %}
+            </div>
+            <input id="typing-input" class="typing-input" type="text" autocomplete="off" autofocus
+                   data-total-chars="{{ characters|length }}" data-original-text="{{ text }}">
+        </div>
+        
+        <div id="practice-controls" class="text-center mt-4">
+            <button id="start-button" class="btn btn-primary">Start Typing</button>
+        </div>
+        
+        <div id="results" class="results" style="display: none;">
+            <h3 class="mb-4">Your Results</h3>
+            
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="result-value" id="result-wpm">0</div>
+                    <div class="result-label">Words Per Minute</div>
+                </div>
+                
+                <div class="col-md-6">
+                    <div class="result-value" id="result-accuracy">100%</div>
+                    <div class="result-label">Accuracy</div>
+                </div>
+            </div>
+            
+            <div class="mt-4">
+                <form method="post" action="{% url 'practice' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-success">Try Again</button>
+                    <a href="{% url 'home' %}" class="btn btn-secondary">Go Home</a>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Minimal JavaScript for handling typing events and timers
+    document.addEventListener('DOMContentLoaded', function() {
+        const textDisplay = document.getElementById('text-display');
+        const typingInput = document.getElementById('typing-input');
+        const startButton = document.getElementById('start-button');
+        const timeElement = document.getElementById('time');
+        const wpmElement = document.getElementById('wpm');
+        const accuracyElement = document.getElementById('accuracy');
+        const practiceControls = document.getElementById('practice-controls');
+        const resultsDiv = document.getElementById('results');
+        const resultWpm = document.getElementById('result-wpm');
+        const resultAccuracy = document.getElementById('result-accuracy');
+        
+        let timerInterval;
+        let gameActive = false;
+        let timeLeft = {{ initial_time }};
+        let startTime;
+        
+        // Start the game
+        startButton.addEventListener('click', function() {
+            gameActive = true;
+            startTime = new Date();
+            practiceControls.style.display = 'none';
+            typingInput.focus();
+            
+            // Start timer
+            timerInterval = setInterval(function() {
+                timeLeft--;
+                const minutes = Math.floor(timeLeft / 60).toString().padStart(2, '0');
+                const seconds = (timeLeft % 60).toString().padStart(2, '0');
+                timeElement.textContent = `${minutes}:${seconds}`;
+                
+                if (timeLeft <= 0) {
+                    endGame();
+                }
+            }, 1000);
+        });
+        
+        // Handle typing
+        typingInput.addEventListener('input', function() {
+            if (!gameActive) return;
+            
+            const typed = typingInput.value;
+            const originalText = typingInput.dataset.originalText;
+            const totalChars = parseInt(typingInput.dataset.totalChars);
+            
+            // Update character styling
+            for (let i = 0; i < totalChars; i++) {
+                const charSpan = document.getElementById(`char-${i}`);
+                
+                // Reset classes
+                charSpan.className = 'char';
+                
+                if (i < typed.length) {
+                    // Typed character
+                    if (typed[i] === originalText[i]) {
+                        charSpan.classList.add('correct-char');
+                    } else {
+                        charSpan.classList.add('incorrect-char');
+                    }
+                } else if (i === typed.length) {
+                    // Current character
+                    charSpan.classList.add('current-char');
+                }
+            }
+            
+            // Calculate stats
+            updateStats();
+            
+            // Check if completed
+            if (typed.length === totalChars) {
+                endGame();
+            }
+        });
+        
+        // Update WPM and accuracy stats
+        function updateStats() {
+            if (!startTime) return;
+            
+            const typed = typingInput.value;
+            const originalText = typingInput.dataset.originalText;
+            
+            // Calculate WPM
+            const elapsedTime = (new Date() - startTime) / 1000 / 60; // in minutes
+            const wordCount = typed.length / 5; // standard: 5 characters = 1 word
+            const wpm = Math.round(wordCount / elapsedTime);
+            wpmElement.textContent = wpm;
+            
+            // Calculate accuracy
+            let correctChars = 0;
+            for (let i = 0; i < typed.length; i++) {
+                if (typed[i] === originalText[i]) correctChars++;
+            }
+            const accuracy = typed.length > 0 
+                ? Math.round((correctChars / typed.length) * 100) 
+                : 100;
+            accuracyElement.textContent = accuracy + '%';
+        }
+        
+        // End the game
+        function endGame() {
+            gameActive = false;
+            clearInterval(timerInterval);
+            
+            // Calculate final stats
+            updateStats();
+            
+            // Display results
+            resultWpm.textContent = wpmElement.textContent;
+            resultAccuracy.textContent = accuracyElement.textContent;
+            resultsDiv.style.display = 'block';
+            
+            // Disable input
+            typingInput.disabled = true;
+        }
+    });
+</script>
+{% endblock %}

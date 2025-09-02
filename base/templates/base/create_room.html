@@ -1,0 +1,33 @@
+{% extends 'base/base.html' %}
+
+{% block title %}Create Room - TurboType{% endblock %}
+
+{% block content %}
+<div>
+    <h1 class="logo">TurboType</h1>
+    
+    <div class="card">
+        <h2 class="text-center mb-4">Create a Typing Race Room</h2>
+        
+        <div class="text-center">
+            <p class="mb-4">
+                Create a new typing race room and invite friends to join.
+                Each room can host multiple players for a real-time typing competition.
+            </p>
+            
+            <form method="post">
+                {% csrf_token %}
+                
+                <div class="mb-3">
+                    <label for="username" class="form-label">Your Display Name</label>
+                    <input type="text" class="form-control" id="username" name="username" 
+                           placeholder="Enter your name" required>
+                </div>
+                
+                <button type="submit" class="btn btn-primary">Create Room</button>
+                <a href="{% url 'home' %}" class="btn btn-secondary">Cancel</a>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
